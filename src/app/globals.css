@@ -1,6 +1,6 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, sans-serif; background: #14181c; color: #eee; }
-.wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
 h1 { margin: 8px 0 12px; }
 .bank { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
 .felt { background: #0b5d2a; border: 6px solid #5a3a1a; border-radius: 16px; padding: 14px; }
@@ -28,3 +28,8 @@ h1 { margin: 8px 0 12px; }
 .areas.four { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
 .area.small { min-height: 64px; font-size: 13px; }
 .felt + .felt { margin-top: 14px; }
+.tablewrap { overflow-x: auto; }
+.tablesvg { display: block; width: 100%; min-width: 760px; height: auto; user-select: none; }
+.hit { cursor: pointer; }
+.hit:hover .cell { fill: #1b8a52; }
+.bank .dice { font-size: 28px; }
