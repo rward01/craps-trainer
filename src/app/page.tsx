@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { CHIPS, ONE_ROLL_NAMES, ONE_ROLL_ORDER, newGame, placeLine, placeOneRoll, clearOneRoll, addOdds, roll } from '../game/game';
+import { CHIPS, ONE_ROLL_NAMES, newGame, placeLine, placeOneRoll, clearOneRoll, addOdds, roll } from '../game/game';
+import type { OneRollKind } from '../engine/oneRollBets';
+import Table, { type AreaKey, type Side } from './Table';
 
 const HELP: Record<string, string> = {
   pass: 'Pass Line pays 1 to 1. You win on a 7 or 11 on the first roll (the come-out). You lose on 2, 3 or 12. Any other number becomes the point, and you win if the point shows again before a 7.',
   dontPass: "Don't Pass pays 1 to 1. It is the opposite of Pass Line: you win on 2 or 3, tie on 12, and lose on 7 or 11. After a point, you win if a 7 comes before the point.",
-  odds: "Odds pay true odds with no house edge. Pass odds pay 2 to 1 on 4 and 10, 3 to 2 on 5 and 9, and 6 to 5 on 6 and 8. Don't Pass odds pay the reverse. You can bet up to 3x, 4x or 5x your line bet.",
+  odds: "Odds pay true odds with no house edge. Pass odds pay 2 to 1 on 4 and 10, 3 to 2 on 5 and 9, and 6 to 5 on 6 and 8. Don't Pass odds pay the reverse. You can bet up to 3x, 4x or 5x your line bet. You can only add odds after a point is set.",
   field: 'Field is a one-roll bet. It wins on 3, 4, 9, 10 and 11 (pays 1 to 1) and on 2 and 12 (pays 2 to 1). It loses on 5, 6, 7 and 8.',
   two: 'The 2 bet is a one-roll bet. It wins only if the dice add to 2 (snake eyes). It pays 30 to 1.',
   twelve: 'The 12 bet is a one-roll bet. It wins only if the dice add to 12 (boxcars). It pays 30 to 1.',
@@ -16,8 +18,18 @@ const HELP: Record<string, string> = {
   anyCraps: 'Any Craps is a one-roll bet. It wins on 2, 3 or 12. It pays 7 to 1.',
   horn: 'Horn is four bets in one: equal parts on 2, 3, 11 and 12. Bet in steps of $4. One part wins, the others lose.',
   world: 'World is five bets in one: the Horn plus Any 7. Bet in steps of $5. A 7 gives your money back.',
-  ce: 'C&E is two bets in one: Any Craps and 11. Bet in steps of $2.',
+  ce: 'C&E is two bets in one: Any Craps and 11. Bet in steps of $2. Tap the E and C circles on the table.',
+  come: 'Come works like the Pass Line, but you can bet it after the point is set. Not playable yet.',
+  dontCome: "Don't Come works like Don't Pass, but you can bet it after the point is set. Not playable yet.",
+  numbers: 'The numbers 4, 5, 6, 8, 9 and 10 are for Place, Buy and Lay bets. Not playable yet.',
+  hardways: 'A hardway wins if the number comes up as a pair (like 3 and 3 for hard 6) before a 7 or an easy way. Not playable yet.',
+  big68: 'Big 6 and Big 8 pay 1 to 1 if the number comes before a 7. Place bets pay more, so most players skip these. Not playable yet.',
   puck: 'The puck says OFF before a point is set. When a point is set it flips to ON and sits on that number.',
+};
+
+const SOON: Partial<Record<AreaKey, string>> = {
+  come: 'Come bets', dontCome: "Don't Come bets", numbers: 'Place, buy and lay bets',
+  hardways: 'Hardway bets', big68: 'Big 6 and Big 8 bets',
 };
 
 const CHIP_COLORS: Record<number, string> = {
@@ -28,11 +40,31 @@ export default function Page() {
   const [game, setGame] = useState(newGame);
   const [chip, setChip] = useState(5);
   const [coachOn, setCoachOn] = useState(true);
+  const [helpMode, setHelpMode] = useState(false);
   const [help, setHelp] = useState<string | null>(null);
+  const [where, setWhere] = useState<Partial<Record<AreaKey, Side>>>({});
 
-  const { bet, puck, dice } = game;
-  const toggle = (k: string) => setHelp(h => (h === k ? null : k));
+  const { dice } = game;
   const face = (n: number) => String.fromCharCode(0x2680 + n - 1);
+  const hasOneRoll = Object.keys(game.oneRoll).length > 0;
+
+  const onArea = (key: AreaKey, side: Side) => {
+    if (helpMode) { setHelp(key); return; }
+    setWhere(w => ({ ...w, [key]: side }));
+    switch (key) {
+      case 'pass': case 'dontPass': setGame(placeLine(game, key, chip)); break;
+      case 'odds': setGame(addOdds(game, chip)); break;
+      case 'field': case 'two': case 'three': case 'eleven': case 'twelve':
+      case 'any7': case 'anyCraps': case 'ce':
+        setGame(placeOneRoll(game, key as OneRollKind, chip)); break;
+      default: setGame({ ...game, notice: `${SOON[key] ?? 'That bet'} are coming soon.` });
+    }
+  };
+
+  const callBet = (k: 'horn' | 'world') => {
+    if (helpMode) setHelp(k);
+    else setGame(placeOneRoll(game, k, chip));
+  };
 
   return (
     <main className="wrap">
@@ -43,58 +75,11 @@ export default function Page() {
         <span>Rolls: {game.stats.rolls}</span>
         <span>Wins: {game.stats.wins}</span>
         <span>Losses: {game.stats.losses}</span>
+        <span className="dice">{dice ? `${face(dice[0])} ${face(dice[1])}` : '\u2685 \u2680'}</span>
+        {dice && <span className="total">{dice[0] + dice[1]}</span>}
       </div>
 
-      <section className="felt">
-        <div className="row">
-          <div className={`puck ${puck.on ? 'on' : 'off'}`}>
-            {puck.on ? `ON ${puck.point}` : 'OFF'}
-          </div>
-          <button className="help" onClick={() => toggle('puck')}>? Puck</button>
-          <div className="dice">{dice ? `${face(dice[0])} ${face(dice[1])}` : '\u2685 \u2680'}</div>
-          {dice && <div className="total">{dice[0] + dice[1]}</div>}
-        </div>
-
-        <div className="areas">
-          <button className="area" onClick={() => setGame(placeLine(game, 'pass', chip))}>
-            PASS LINE<small>{bet?.kind === 'pass' ? `$${bet.amount}` : 'tap to bet'}</small>
-          </button>
-          <button className="area dark" onClick={() => setGame(placeLine(game, 'dontPass', chip))}>
-            DON'T PASS<small>{bet?.kind === 'dontPass' ? `$${bet.amount}` : 'tap to bet'}</small>
-          </button>
-          <button className="area" onClick={() => setGame(addOdds(game, chip))}>
-            ODDS<small>{bet?.odds ? `$${bet.odds}` : puck.on ? 'tap to add odds' : 'after a point'}</small>
-          </button>
-        </div>
-
-        <div className="row">
-          <button className="help" onClick={() => toggle('pass')}>? Pass Line</button>
-          <button className="help" onClick={() => toggle('dontPass')}>? Don't Pass</button>
-          <button className="help" onClick={() => toggle('odds')}>? Odds</button>
-        </div>
-        {help && ['pass', 'dontPass', 'odds', 'puck'].includes(help) && <p className="bubble">{HELP[help]}</p>}
-      </section>
-
-      <section className="felt">
-        <h3 className="sect">One-roll bets</h3>
-        <div className="areas four">
-          {ONE_ROLL_ORDER.map(k => (
-            <button key={k} className="area small" onClick={() => setGame(placeOneRoll(game, k, chip))}>
-              {ONE_ROLL_NAMES[k].toUpperCase()}
-              <small>{game.oneRoll[k] ? `$${game.oneRoll[k]}` : 'tap to bet'}</small>
-            </button>
-          ))}
-        </div>
-        <div className="row">
-          {ONE_ROLL_ORDER.map(k => (
-            <button key={k} className="help" onClick={() => toggle(k)}>? {ONE_ROLL_NAMES[k]}</button>
-          ))}
-          {Object.keys(game.oneRoll).length > 0 && (
-            <button className="help" onClick={() => setGame(clearOneRoll(game))}>Clear one-roll bets</button>
-          )}
-        </div>
-        {help && !['pass', 'dontPass', 'odds', 'puck'].includes(help) && <p className="bubble">{HELP[help]}</p>}
-      </section>
+      <Table game={game} where={where} onArea={onArea} />
 
       <div className="chips">
         {CHIPS.map(c => (
@@ -107,16 +92,29 @@ export default function Page() {
         ))}
       </div>
 
+      <div className="row">
+        <span>Called to the dealer:</span>
+        <button className="help" onClick={() => callBet('horn')}>{ONE_ROLL_NAMES.horn} {game.oneRoll.horn ? `$${game.oneRoll.horn}` : ''}</button>
+        <button className="help" onClick={() => callBet('world')}>{ONE_ROLL_NAMES.world} {game.oneRoll.world ? `$${game.oneRoll.world}` : ''}</button>
+        {hasOneRoll && <button className="help" onClick={() => setGame(clearOneRoll(game))}>Clear one-roll bets</button>}
+      </div>
+
       {game.notice && <p className="notice">{game.notice}</p>}
 
       {game.over ? (
         <div className="over">
           <h2>Game over. You ran out of money.</h2>
-          <button className="roll" onClick={() => setGame(newGame())}>Restart game</button>
+          <button className="roll" onClick={() => { setGame(newGame()); setWhere({}); }}>Restart game</button>
         </div>
       ) : (
         <button className="roll" onClick={() => setGame(roll(game))}>Roll the dice</button>
       )}
+
+      <label className="coachToggle">
+        <input type="checkbox" checked={helpMode} onChange={e => { setHelpMode(e.target.checked); setHelp(null); }} />
+        {' '}Help mode: tap a bet to learn about it instead of betting
+      </label>
+      {help && <p className="bubble">{HELP[help]}</p>}
 
       <label className="coachToggle">
         <input type="checkbox" checked={coachOn} onChange={e => setCoachOn(e.target.checked)} /> Live coach
