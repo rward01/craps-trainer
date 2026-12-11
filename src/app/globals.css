@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #14181c; color: #eee; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
+h1 { margin: 8px 0 12px; }
+.bank { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.felt { background: #0b5d2a; border: 6px solid #5a3a1a; border-radius: 16px; padding: 14px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.puck { width: 84px; height: 84px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; border: 3px solid #fff; }
+.puck.off { background: #111; color: #fff; }
+.puck.on { background: #fff; color: #111; }
+.dice { font-size: 56px; letter-spacing: 6px; }
+.total { font-size: 28px; font-weight: 700; }
+.areas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.area { min-height: 90px; background: #118a3f; color: #fff; border: 2px solid #f1d27a; border-radius: 10px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.area.dark { background: #0a4a22; }
+.area small { font-weight: 400; }
+.help { background: transparent; color: #f1d27a; border: 1px solid #f1d27a; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.bubble { background: #fffbe6; color: #222; padding: 10px; border-radius: 8px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+.chip { width: 60px; height: 60px; border-radius: 50%; border: 3px dashed #fff; font-weight: 700; cursor: pointer; }
+.chip.sel { outline: 4px solid #f1d27a; }
+.notice { background: #5a1a1a; padding: 8px 12px; border-radius: 8px; }
+.roll { width: 100%; padding: 16px; font-size: 20px; font-weight: 700; background: #f1d27a; color: #222; border: 0; border-radius: 10px; cursor: pointer; }
+.coachToggle { display: block; margin: 14px 0 6px; }
+.coach { background: #1f2a33; padding: 12px; border-radius: 8px; line-height: 1.4; }
+.over { text-align: center; }
