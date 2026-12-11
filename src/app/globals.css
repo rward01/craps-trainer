@@ -24,3 +24,7 @@ h1 { margin: 8px 0 12px; }
 .coachToggle { display: block; margin: 14px 0 6px; }
 .coach { background: #1f2a33; padding: 12px; border-radius: 8px; line-height: 1.4; }
 .over { text-align: center; }
+.sect { margin: 0 0 6px; color: #f1d27a; }
+.areas.four { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+.area.small { min-height: 64px; font-size: 13px; }
+.felt + .felt { margin-top: 14px; }
